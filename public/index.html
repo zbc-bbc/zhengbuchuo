@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 对话 + 知识库 - jty</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2280%22>🤖</text></svg>">
+  <link rel="stylesheet" href="/style.css">
+  <script>
+    window.onerror = function(msg, url, line, col, err) {
+      const d = document.createElement('div');
+      d.style.cssText = 'position:fixed;bottom:0;left:0;right:0;background:#ff4444;color:#fff;padding:12px 20px;z-index:9999;font-size:14px;font-family:monospace';
+      d.textContent = '❌ JS错误: ' + msg + ' (行' + line + ':' + col + ')';
+      document.body.appendChild(d);
+    };
+  </script>
+</head>
+<body>
+
+  <!-- ====== 水印 ====== -->
+  <div class="watermark" aria-hidden="true">jty</div>
+
+  <!-- ====== 主容器 ====== -->
+  <div class="app-container">
+
+    <!-- ====== 顶部导航标签 ====== -->
+    <nav class="tab-nav">
+      <button class="tab-btn active" data-tab="chat" id="tabChatBtn">
+        <span class="tab-icon">💬</span> 对话
+      </button>
+      <button class="tab-btn" data-tab="knowledge" id="tabKbBtn">
+        <span class="tab-icon">📚</span> 知识库
+      </button>
+      <button class="tab-btn" data-tab="api" id="tabApiBtn">
+        <span class="tab-icon">🔑</span> API
+      </button>
+    </nav>
+
+    <!-- ================================================================ -->
+    <!-- Tab 1: 聊天 -->
+    <!-- ================================================================ -->
+    <div class="tab-content active" id="tabChat">
+
+      <div class="chat-container">
+
+        <!-- 头部 -->
+        <header class="chat-header">
+          <h1>🤖 AI 对话</h1>
+          <p class="subtitle">简单 · 智能 · 水印 jty</p>
+          <button class="btn-clear" id="clearBtn" title="清空对话">🗑️</button>
+        </header>
+
+        <!-- 消息列表 -->
+        <main class="chat-messages" id="chatMessages">
+          <div class="message assistant">
+            <div class="avatar">🤖</div>
+            <div class="bubble">
+              <p>你好！我是 AI 助手，有什么可以帮你的吗？</p>
+              <span class="time">刚刚</span>
+            </div>
+          </div>
+        </main>
+
+        <!-- 输入区 -->
+        <footer class="chat-input-area">
+          <form id="chatForm" autocomplete="off">
+            <textarea
+              id="messageInput"
+              rows="1"
+              placeholder="输入消息，按 Enter 发送..."
+              required
+            ></textarea>
+            <button type="submit" id="sendBtn" title="发送">
+              <span class="send-icon">➤</span>
+            </button>
+          </form>
+          <p class="footer-note">按 Shift+Enter 换行 · RAG 知识库已集成</p>
+        </footer>
+
+      </div>
+
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- Tab 2: 知识库 -->
+    <!-- ================================================================ -->
+    <div class="tab-content" id="tabKnowledge">
+
+      <div class="kb-container">
+
+        <!-- 顶部面板：知识库管理 -->
+        <div class="kb-header">
+          <div class="kb-selector">
+            <label for="kbSelect">📚 选择知识库：</label>
+            <select id="kbSelect">
+              <option value="">-- 请选择或创建知识库 --</option>
+            </select>
+            <button class="kb-btn kb-btn-primary" id="kbCreateBtn">➕ 新建</button>
+            <button class="kb-btn kb-btn-danger" id="kbDeleteBtn" disabled>🗑️ 删除</button>
+          </div>
+          <div class="kb-stats">
+            <span id="kbStats">未选择知识库</span>
+          </div>
+        </div>
+
+        <!-- 中间面板：上传区域 -->
+        <div class="kb-upload-area" id="kbUploadArea">
+          <div class="upload-dropzone" id="uploadDropzone">
+            <div class="upload-icon">📄</div>
+            <p class="upload-text">拖拽文件到此处，或 <span class="upload-link">点击选择文件</span></p>
+            <p class="upload-hint">支持 .txt .md .json .csv .html .js .py 等文本格式（最大 10MB）</p>
+            <input type="file" id="fileInput" accept=".txt,.md,.json,.csv,.html,.js,.py,.java,.css" hidden>
+          </div>
+          <div class="upload-progress" id="uploadProgress" hidden>
+            <div class="progress-bar">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-text" id="progressText">正在索引...</div>
+          </div>
+        </div>
+
+        <!-- 文档列表 -->
+        <div class="kb-section">
+          <div class="kb-section-header">
+            <h3>📋 文档列表</h3>
+            <span class="kb-doc-count" id="kbDocCount">0 个文档</span>
+          </div>
+          <div class="kb-doc-list" id="kbDocList">
+            <div class="kb-empty">请先选择知识库</div>
+          </div>
+        </div>
+
+        <!-- 搜索区域 -->
+        <div class="kb-section">
+          <div class="kb-section-header">
+            <h3>🔍 RAG 语义搜索</h3>
+            <span class="kb-hint">使用向量相似度匹配最相关的内容</span>
+          </div>
+          <div class="kb-search-box">
+            <textarea
+              id="kbSearchInput"
+              rows="2"
+              placeholder="输入查询内容，搜索知识库中最相关的信息..."
+            ></textarea>
+            <button class="kb-btn kb-btn-primary" id="kbSearchBtn">
+              <span class="search-icon">🔍</span> 搜索
+            </button>
+          </div>
+          <div class="kb-search-status" id="kbSearchStatus" hidden></div>
+          <div class="kb-results" id="kbResults"></div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- Tab 3: API 管理 -->
+    <!-- ================================================================ -->
+    <div class="tab-content" id="tabApi">
+
+      <div class="kb-container">
+
+        <div class="api-hero">
+          <h2>🔑 API 接入端口</h2>
+          <p class="api-hero-desc">通过 RESTful API 调用知识库搜索功能，集成到你的应用中</p>
+        </div>
+
+        <!-- API 密钥管理 -->
+        <div class="kb-section">
+          <div class="kb-section-header">
+            <h3>🔐 我的 API 密钥</h3>
+            <button class="kb-btn kb-btn-primary" id="apiKeyCreateBtn">➕ 新建密钥</button>
+          </div>
+          <div class="api-keys-list" id="apiKeysList">
+            <div class="kb-empty">加载中...</div>
+          </div>
+        </div>
+
+        <!-- API 调用示例 -->
+        <div class="kb-section">
+          <div class="kb-section-header">
+            <h3>📖 API 使用文档</h3>
+            <span class="kb-hint">Base URL: <code id="apiBaseUrl">http://localhost:3000</code></span>
+          </div>
+          <div class="api-docs">
+
+            <div class="api-endpoint">
+              <div class="api-method post">POST</div>
+              <div class="api-path">/api/v1/search</div>
+              <div class="api-desc">RAG 语义搜索</div>
+            </div>
+            <pre class="api-code">curl -X POST {{baseUrl}}/api/v1/search \
+  -H "Authorization: Bearer <your_api_key>" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "RAG技术有什么优势", "kbId": 1, "topK": 5}'</pre>
+
+            <div class="api-endpoint">
+              <div class="api-method get">GET</div>
+              <div class="api-path">/api/v1/bases</div>
+              <div class="api-desc">获取知识库列表</div>
+            </div>
+            <pre class="api-code">curl {{baseUrl}}/api/v1/bases \
+  -H "Authorization: Bearer <your_api_key>"</pre>
+
+            <div class="api-endpoint">
+              <div class="api-method get">GET</div>
+              <div class="api-path">/api/v1/bases/:id/docs</div>
+              <div class="api-desc">获取知识库文档列表</div>
+            </div>
+            <pre class="api-code">curl {{baseUrl}}/api/v1/bases/1/docs \
+  -H "Authorization: Bearer <your_api_key>"</pre>
+
+            <div class="api-endpoint">
+              <div class="api-method post">POST</div>
+              <div class="api-path">/api/v1/upload</div>
+              <div class="api-desc">上传文档到知识库</div>
+            </div>
+            <pre class="api-code">curl -X POST {{baseUrl}}/api/v1/upload \
+  -H "Authorization: Bearer <your_api_key>" \
+  -F "file=@document.md" \
+  -F "kb_id=1"</pre>
+
+            <div class="api-endpoint">
+              <div class="api-method get">GET</div>
+              <div class="api-path">/api/v1/status</div>
+              <div class="api-desc">服务状态</div>
+            </div>
+            <pre class="api-code">curl {{baseUrl}}/api/v1/status \
+  -H "Authorization: Bearer <your_api_key>"</pre>
+
+          </div>
+        </div>
+
+        <!-- 自定义 API 接口管理 -->
+        <div class="kb-section">
+          <div class="kb-section-header">
+            <h3>🔌 自定义 API 接口</h3>
+            <button class="kb-btn kb-btn-primary" id="endpointAddBtn">➕ 添加接口</button>
+          </div>
+          <div class="endpoint-list" id="endpointList">
+            <div class="kb-empty">暂无自定义接口，点击上方添加</div>
+          </div>
+        </div>
+
+        <!-- 接口调用结果 -->
+        <div class="kb-section" id="endpointResultSection" hidden>
+          <div class="kb-section-header">
+            <h3>📤 调用结果</h3>
+            <button class="kb-btn kb-btn-secondary" id="endpointResultCloseBtn">✕ 关闭</button>
+          </div>
+          <div class="endpoint-result" id="endpointResult"></div>
+        </div>
+
+        <!-- 请求参数说明 -->
+        <div class="kb-section">
+          <div class="kb-section-header">
+            <h3>📋 参数说明</h3>
+          </div>
+          <div class="api-table-wrap">
+            <table class="api-table">
+              <thead>
+                <tr><th>参数</th><th>类型</th><th>必需</th><th>说明</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>query</td><td>string</td><td>是</td><td>搜索查询文本</td></tr>
+                <tr><td>kbId</td><td>int</td><td>是</td><td>知识库 ID</td></tr>
+                <tr><td>topK</td><td>int</td><td>否</td><td>返回结果数（默认 5）</td></tr>
+                <tr><td colspan="4" class="api-table-section">认证</td></tr>
+                <tr><td>Authorization</td><td>Header</td><td>是</td><td><code>Bearer &lt;your_api_key&gt;</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 响应格式 -->
+        <div class="kb-section">
+          <div class="kb-section-header">
+            <h3>📤 响应格式</h3>
+          </div>
+          <pre class="api-code">{
+  "success": true,
+  "data": {
+    "query": "RAG技术有什么优势",
+    "kbId": 1,
+    "results": [
+      {
+        "fileName": "document.md",
+        "chunkIndex": 0,
+        "content": "匹配到的文本内容...",
+        "score": 0.4696,
+        "matchPercent": "46.96%"
+      }
+    ],
+    "totalResults": 1,
+    "timeMs": 5
+  }
+}</pre>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <script src="/chat.js"></script>
+  <script src="/knowledge.js?v=2"></script>
+  <script src="/api.js?v=2"></script>
+</body>
+</html>
